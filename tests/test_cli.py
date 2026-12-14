@@ -1,3 +1,6 @@
+import io
+import tarfile
+import zipfile
 from collections.abc import Iterable
 from pathlib import Path
 from unittest import mock
@@ -32,6 +35,77 @@ from unblob.ui import (
     ProgressReporter,
     RichConsoleProgressReporter,
 )
+
+
+def test_zip_output_end_to_end(tmp_path: Path):
+    input_path = tmp_path / "firmware.tar"
+    contents = b"a synthetic firmware configuration\n"
+    with tarfile.open(input_path, "w") as archive:
+        member = tarfile.TarInfo("etc/config")
+        member.size = len(contents)
+        archive.addfile(member, io.BytesIO(contents))
+    output_path = tmp_path / "output"
+    result = CliRunner().invoke(
+        unblob.cli.cli,
+        ["--zip", "--extract-dir", str(output_path), "-p", "1", str(input_path)],
+    )
+    assert result.exit_code == 0, result.output
+    assert (output_path / "firmware.tar_extract/etc/config").read_bytes() == contents
+    with zipfile.ZipFile(output_path / "firmware.tar_extract.zip") as archive:
+        assert archive.testzip() is None
+        assert archive.read("firmware.tar_extract/etc/config") == contents
+
+
+def test_zip_existing_output_fails_before_extraction(tmp_path: Path):
+    input_path = tmp_path / "firmware.bin"
+    input_path.write_bytes(b"firmware")
+    output = tmp_path / "firmware.bin_extract.zip"
+    output.write_bytes(b"previous result")
+    with mock.patch.object(unblob.cli, "process_file") as process:
+        result = CliRunner().invoke(
+            unblob.cli.cli,
+            ["--zip", "--extract-dir", str(tmp_path), str(input_path)],
+        )
+    assert result.exit_code != 0
+    assert "ZIP output already exists" in result.output
+    process.assert_not_called()
+    assert output.read_bytes() == b"previous result"
+
+
+def test_zip_cannot_be_used_with_scan_only(tmp_path: Path):
+    input_path = tmp_path / "firmware.bin"
+    input_path.touch()
+    result = CliRunner().invoke(
+        unblob.cli.cli, ["--zip", "--skip-extraction", str(input_path)]
+    )
+    assert result.exit_code == 2
+    assert "--zip cannot be combined with --skip-extraction" in result.output
+
+
+def test_zip_force_replaces_archive(tmp_path: Path):
+    input_path = tmp_path / "firmware.tar"
+    params = ["--zip", "--extract-dir", str(tmp_path), "-p", "1", str(input_path)]
+    for content, extra in [(b"first version", []), (b"second version", ["--force"])]:
+        with tarfile.open(input_path, "w") as archive:
+            member = tarfile.TarInfo("config")
+            member.size = len(content)
+            archive.addfile(member, io.BytesIO(content))
+        result = CliRunner().invoke(unblob.cli.cli, [*extra, *params])
+        assert result.exit_code == 0, result.output
+        with zipfile.ZipFile(tmp_path / "firmware.tar_extract.zip") as archive:
+            assert archive.read("firmware.tar_extract/config") == content
+
+
+def test_zip_requires_extracted_output(tmp_path: Path):
+    input_path = tmp_path / "firmware.bin"
+    input_path.write_bytes(b"unknown firmware contents")
+    result = CliRunner().invoke(
+        unblob.cli.cli,
+        ["--zip", "--extract-dir", str(tmp_path), "-p", "1", str(input_path)],
+    )
+    assert result.exit_code == 1
+    assert "No extracted output was produced" in result.output
+    assert not (tmp_path / "firmware.bin_extract.zip").exists()
 
 
 class TestHandler(Handler):

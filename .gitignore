@@ -23,6 +23,7 @@ unblob.log
 /compose.override.yaml
 /docker-compose.override.yml
 /docker-compose.override.yaml
+/Dockerfile.production
 
 # Local test output and tool state
 /.DS_Store
@@ -57,13 +58,3 @@ id_rsa*
 id_ed25519*
 credentials*.json
 service-account*.json
-
-# External or non-redistributable firmware samples. Synthetic integration
-# fixtures under tests/integration remain tracked through Git LFS.
-/firmware/
-/firmwares/
-/vigor/
-/ikuai/
-/test-firmware/
-/private-fixtures/
-/samples-private/

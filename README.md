@@ -74,6 +74,9 @@ docker run \
 
 > **Note:** Mount directories must be owned by the same `uid:gid`. On multi-user systems, add `-u $UID:$GID` to the command.
 
+For a source build with locked Python dependencies and ZIP output, see
+[Production Docker image](docs/docker.md).
+
 ### Kali Linux
 
 ```console
@@ -117,6 +120,21 @@ Specify a custom output directory:
 unblob -e /tmp/output firmware.bin
 ```
 
+Package the extracted directory into a ZIP archive:
+
+```console
+unblob --zip -e /tmp/output firmware.bin
+```
+
+This writes `/tmp/output/firmware.bin_extract.zip` and keeps the extracted
+directory. Use `--force` to replace existing output. ZIP entries retain Unix
+permission bits, empty directories, and symbolic links without following their
+targets. Special files have metadata only; device numbers, ownership and hardlink
+identity are not preserved. Use a Unix-aware ZIP reader to restore symbolic links.
+The archive is published only after it has been completely written. Extraction
+errors retain the normal exit status; consult the JSON report for partial results.
+`--zip` cannot be used with `--skip-extraction`.
+
 Generate a JSON metadata report:
 
 ```console
@@ -149,6 +167,7 @@ Usage: unblob [OPTIONS] FILE
 Options:
   -e, --extract-dir DIRECTORY     Extract the files to this directory.
   -f, --force                     Force extraction even if outputs already exist.
+  --zip                          Package extracted output into a ZIP archive.
   -d, --depth INTEGER             Recursion depth (default: 10).
   -n, --entropy-depth INTEGER     Entropy calculation depth (default: 1; 0 = off).
   -P, --plugins-path PATH         Load plugins from the provided path.

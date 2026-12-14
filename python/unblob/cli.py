@@ -31,6 +31,7 @@ from .cli_options import verbosity_option
 from .dependencies import get_dependencies, pretty_format_dependencies
 from .handlers import BUILTIN_DIR_HANDLERS, BUILTIN_HANDLERS
 from .logging import configure_logger
+from .output_archive import check_archive_destination, create_zip_archive
 from .processing import (
     DEFAULT_DEPTH,
     DEFAULT_PROCESS_NUM,
@@ -53,6 +54,23 @@ def restore_cursor():
 
 def get_version():
     return version("unblob")
+
+
+def _package_output(config: ExtractionConfig, file: Path, archive_path: Path):
+    roots = {
+        config.get_extract_dir_for(file),
+        config.get_carve_dir_for(file),
+    }
+    try:
+        create_zip_archive(
+            (root for root in roots if root.exists()),
+            archive_path,
+            overwrite=config.force_extract,
+        )
+    except (OSError, ValueError) as error:
+        raise click.ClickException(f"Could not create ZIP archive: {error}") from error
+    logger.info("ZIP archive written", path=archive_path)
+    click.echo(f"ZIP archive: {archive_path}")
 
 
 def _parse_delete_extracted_files(
@@ -228,6 +246,12 @@ class UnblobContext(click.Context):
     help="Extract the files to this directory. Will be created if doesn't exist.",
 )
 @click.option(
+    "--zip",
+    "zip_output",
+    is_flag=True,
+    help="Package extracted output as <filename><extract-suffix>.zip. Keep the directories.",
+)
+@click.option(
     "-f",
     "--force",
     is_flag=True,
@@ -383,6 +407,7 @@ def cli(
     *,
     file: Path,
     extract_root: Path,
+    zip_output: bool,
     report_file: Path | None,
     log_path: Path,
     force: bool,
@@ -404,6 +429,16 @@ def cli(
     plugin_manager: UnblobPluginManager,
     verbose: int,
 ) -> ProcessResult:
+    if zip_output and skip_extraction:
+        raise click.UsageError("--zip cannot be combined with --skip-extraction.")
+
+    archive_path = extract_root / f"{file.name}{extract_suffix}.zip"
+    if zip_output:
+        try:
+            check_archive_destination(archive_path, overwrite=force)
+        except OSError as error:
+            raise click.ClickException(str(error)) from error
+
     configure_logger(verbose, extract_root, log_path)
 
     plugin_manager.import_plugins(plugins_path)
@@ -451,6 +486,9 @@ def cli(
     else:
         sandbox = Sandbox(config, log_path, report_file)
         process_results = sandbox.run(process_file, config, file, report_file)
+
+    if zip_output:
+        _package_output(config, file, archive_path)
 
     if verbose == 0:
         if skip_extraction:
@@ -648,6 +686,9 @@ def main():
     try:
         with ctx:
             reports = cli.invoke(ctx)
+    except click.ClickException as e:
+        e.show()
+        sys.exit(e.exit_code)
     except Exception:
         logger.exception("Unhandled exception during unblob")
         sys.exit(1)

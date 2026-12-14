@@ -7,7 +7,6 @@ __pycache__/
 .ruff_cache/
 .venv/
 build/
-dist/
 target/
 unblob.log
 .DS_Store
