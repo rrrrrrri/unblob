@@ -68,6 +68,7 @@
     | [`NUTTX CROMFS`](#nuttx-cromfs) | FILESYSTEM | :octicons-check-16: |
     | [`PAR2 (MULTI-VOLUME)`](#par2-multi-volume) | ARCHIVE | :octicons-check-16: |
     | [`PARTCLONE`](#partclone) | ARCHIVE | :octicons-check-16: |
+    | [`PE`](#pe) | EXECUTABLE | :octicons-alert-fill-12: |
     | [`PNG`](#png) | MEDIA | :octicons-alert-fill-12: |
     | [`QCA LZMA`](#qca-lzma) | COMPRESSION | :octicons-check-16: |
     | [`QNAP NAS`](#qnap-nas) | ARCHIVE | :octicons-check-16: |
@@ -78,6 +79,7 @@
     | [`ROMFS`](#romfs) | FILESYSTEM | :octicons-check-16: |
     | [`RPM`](#rpm) | ARCHIVE | :octicons-check-16: |
     | [`SOLARIS_UFS1`](#solaris_ufs1) | FILESYSTEM | :octicons-check-16: |
+    | [`SONOS UPD`](#sonos-upd) | ARCHIVE | :octicons-alert-fill-12: |
     | [`SQUASHFS (V1)`](#squashfs-v1) | FILESYSTEM | :octicons-check-16: |
     | [`SQUASHFS (V2)`](#squashfs-v2) | FILESYSTEM | :octicons-check-16: |
     | [`SQUASHFS (V2-NON-STANDARD)`](#squashfs-v2-non-standard) | FILESYSTEM | :octicons-check-16: |
@@ -1250,6 +1252,28 @@
 
         - [Partclone GitHub Repository](https://github.com/Thomas-Tsai/partclone){ target="_blank" }
         - [Clonezilla Official Documentation](https://clonezilla.org/){ target="_blank" }
+## PE
+
+!!! warning "Partially supported"
+
+    === "Description"
+
+        PE (Portable Executable) is the executable file format of Windows and UEFI.
+
+        ---
+
+        - **Handler type:** Executable
+        - **Vendor:** Microsoft
+
+    === "References"
+
+        - [PE Format](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format){ target="_blank" }
+        - [NSIS firstheader definition (fileform.h, v3.11)](https://github.com/kichik/nsis/blob/v311/Source/exehead/fileform.h){ target="_blank" }
+        - [UPX packheader definition (packhead.cpp, v4.2.2)](https://github.com/upx/upx/blob/v4.2.2/src/packhead.cpp){ target="_blank" }
+
+    === "Limitations"
+
+        - Only NSIS and UPX are recognised.
 ## PNG
 
 !!! warning "Partially supported"
@@ -1428,6 +1452,26 @@
 
         - [Unix File System Wikipedia](https://en.wikipedia.org/wiki/Unix_File_System){ target="_blank" }
         - [Oracle Solaris](https://en.wikipedia.org/wiki/Oracle_Solaris){ target="_blank" }
+## Sonos UPD
+
+!!! warning "Partially supported"
+
+    === "Description"
+
+        Sonos UPD firmware packages are a concatenation of typed sections (version, compatibility list, preinstall script, kernel, root filesystem, partition tables, capability strings, certificates, signatures and payload sections). Each section is carved out and its payload extracted so nested formats can be processed recursively. Encrypted sections carry a Sonos cryptographic envelope and are reported as encrypted.
+
+        ---
+
+        - **Handler type:** Archive
+        - **Vendor:** Sonos
+
+    === "References"
+
+        - [Sonos firmware archive UPD parser](https://github.com/BookCatKid/sonos-firmware-archive/blob/687ee8e1067370843ddead7e0ea2fcdd6abde2ac/src/sonos_firmware/upd.py){ target="_blank" }
+
+    === "Limitations"
+
+        - Encrypted sections are reported but not decrypted or extracted, as decryption requires the designated recipient private key.
 ## SquashFS (v1)
 
 !!! success "Fully supported"

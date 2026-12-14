@@ -13,6 +13,7 @@ from .archive import (
     rar,
     rpm,
     sevenzip,
+    sonos_upd,
     stuffit,
     tar,
 )
@@ -49,6 +50,7 @@ from .compression import (
     zstd,
 )
 from .executable import elf, macho, xalz
+from .executable.pe import pe
 from .filesystem import (
     btrfs_stream,
     cramfs,
@@ -159,6 +161,7 @@ BUILTIN_HANDLERS: Handlers = (
     elf.ELF32Handler,
     elf.ELF64Handler,
     macho.MachOHandler,
+    pe.PEHandler,
     zlib.ZlibHandler,
     engenius.EngeniusHandler,
     ecc.AutelECCHandler,
@@ -174,6 +177,7 @@ BUILTIN_HANDLERS: Handlers = (
     btrfs_stream.BTRFSStreamHandler,
     sbfh.SBFHHandler,
     airoha.AirohaHandler,
+    sonos_upd.SonosUPDHandler,
     rpm.RPMHandler,
     lvm.LVM2Handler,
     png.PNGHandler,
